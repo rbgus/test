@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tMemo"> 
+
+    <select id="selectMemoCnt">
+        select
+            COUNT(A.MEMO_SEQ) AS cnt
+        from
+            t_customer_memo as A
+        WHERE  CUST_SEQ = #{custSeq} 
+        AND    INPUT_USER_ID = #{sessionId}
+        AND    DEL_YN = 'N'
+    </select>
+
+    <select id="selectMemo">
+        select
+                MEMO_SEQ
+            ,   MEMO
+            ,   (SELECT TA_USER_NAME FROM t_admin WHERE TA_USER_ID = A.INPUT_USER_ID) as writeNm
+            ,   (SELECT tcd_title FROM t_code_detail WHERE tcd_code = A.INVITE_CD ) as inviteName
+            ,   DATE_FORMAT(UPDATE_DT, '%Y.%m.%d %T') AS	UPDATE_DT
+            ,   INVITE_CD
+        from
+            t_customer_memo as A
+        WHERE  CUST_SEQ = #{custSeq} 
+        AND    INPUT_USER_ID = #{sessionId}
+        AND    DEL_YN = 'N'
+        ORDER BY 
+            MEMO_SEQ DESC
+        LIMIT ${pageSize} OFFSET ${pageOffset}
+    </select>
+
+    <update id="deleteMemo">
+        UPDATE t_customer_memo SET DEL_YN = 'Y', UPDATE_DT = now() WHERE MEMO_SEQ = #{memoSeq} AND INPUT_USER_ID = #{sessionId}
+    </update>
+
+
+    <update id="updateMemo">
+        UPDATE t_customer_memo SET MEMO = #{memoDec} , UPDATE_DT = now(), INVITE_CD=#{inviteMemoCd} WHERE MEMO_SEQ = #{memoSeq} AND INPUT_USER_ID = #{sessionId}
+    </update>
+	
+	<insert id="insertMemo">
+	
+		INSERT INTO t_customer_memo
+		(
+				CUST_SEQ
+			,	MEMO
+			,	INPUT_USER_ID
+            ,   INVITE_CD
+		)
+		VALUES
+		(
+				#{custSeq}
+			,	#{memoDec}
+			,	#{sessionId}
+            ,   #{inviteMemoCd}
+		)
+
+		
+	</insert>
+
+
+</mapper>

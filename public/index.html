@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+    <head>
+        <meta charset="UTF-8">
+        <title>Socket.IO Ping 테스트</title>
+        <script src="/socket.io/socket.io.js"></script>
+        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+        <link rel="stylesheet" href="index.css">
+    </head>
+    <body>
+        <div class="header">
+            <div>환자 호출</div>
+            <button class="btn-refresh">새로고침</button>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th>예약 상태</th>
+                <th>환자명</th>
+                <th>메모</th>
+                <th>예약 일시</th>
+                <th>호출</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td>상태2</td>
+                <td>김정자</td>
+                <td>#20~ pdrn 3차</td>
+                <td>2025-06-19 18:00:00</td>
+                <td class="call-buttons">
+                    <button class="btn-call" data-room="1" data-name="김정자">1번 진료실</button>
+                    <button class="btn-call" data-room="2" data-name="김정자">2번 진료실</button>
+                </td>
+            </tr>
+            <tr class="selected">
+                <td>상태2</td>
+                <td>정지윤</td>
+                <td>#16,15 2주 피팅체크</td>
+                <td>2025-06-19 17:00:00</td>
+                <td class="call-buttons">
+                    <button class="btn-call" data-room="1" data-name="정지윤">1번 진료실</button>
+                    <button class="btn-call" data-room="2" data-name="정지윤">2번 진료실</button>
+                </td>
+            </tr>
+            <tr>
+                <td>상태2</td>
+                <td>강영혜</td>
+                <td>치아 아랫부분이 깨져서 혀에 걸려 상처가 납니다. 스케일링도 하고 싶습니다.</td>
+                <td>2025-06-19 16:30:00</td>
+                <td class="call-buttons">
+                    <button class="btn-call" data-room="1" data-name="강영혜">1번 진료실</button>
+                    <button class="btn-call" data-room="2" data-name="강영혜">2번 진료실</button>
+                </td>
+            </tr>
+            <tr>
+                <td>상태1</td>
+                <td>박보서</td>
+                <td>#17 pdrn</td>
+                <td>2025-06-19 16:00:00</td>
+                <td class="call-buttons">
+                    <button class="btn-call" data-room="1" data-name="박보서">1번 진료실</button>
+                    <button class="btn-call" data-room="2" data-name="박보서">2번 진료실</button>
+                </td>
+            </tr>
+            <tr>
+                <td>상태3</td>
+                <td>문상오</td>
+                <td>(2)제가 지방에 있어서 한달뒤쯤 서울에 갈 것 같아요. 가까워지면 연락드릴게요(6/19 1 1:38TCE다은) (1)무통 s/c (전에 5M), #11 CHK</td>
+                <td>2025-06-19 15:00:00</td>
+                <td class="call-buttons">
+                    <button class="btn-call" data-room="1" data-name="문상오">1번 진료실</button>
+                    <button class="btn-call" data-room="2" data-name="문상오">2번 진료실</button>
+                </td>
+            </tr>
+            <tr>
+                <td>상태2</td>
+                <td>이옥주</td>
+                <td>#26 인레이셋</td>
+                <td>2025-06-19 14:00:00</td>
+                <td class="call-buttons">
+                    <button class="btn-call" data-room="1" data-name="이옥주">1번 진료실</button>
+                    <button class="btn-call" data-room="2" data-name="이옥주">2번 진료실</button>
+                </td>
+            </tr>
+            <tr>
+                <td>상태2</td>
+                <td>신정훈</td>
+                <td>(1)충치상담,세모모양으로 예약했었는데 예약되었나요? 오른쪽 어금니 한참 아파요. 깨진치아도 있어요. -> 기초스캔접수안내, 문자전송완(6/19 10:48 TC담다은)</td>
+                <td>2025-06-19 11:00:00</td>
+                <td class="call-buttons">
+                    <button class="btn-call" data-room="1" data-name="신정훈">1번 진료실</button>
+                    <button class="btn-call" data-room="2" data-name="신정훈">2번 진료실</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </body>
+    <script>
+
+        $.ajax({
+            url		: "/api/test/test"	    ,
+            //data	: param					        ,
+            method  : "post"						,
+            scriptCharset	: "utf-8"				,
+            contentType	: "application/x-www-form-urlencoded; charset=UTF-8"	,
+            dataType	: "json"				    ,
+            success     : function(result ){                    
+
+                
+            } , 
+            error : function(xhr , status, error){
+                
+            }
+        });              
+    </script>
+</html>

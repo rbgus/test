@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tFile"> 
+
+ 	<select id="selectFileInfo" >
+ 			select
+ 				file_path
+ 			from 
+ 				t_fileinfo a
+ 			where 1=1
+ 			and	  cateCode = #{uploadType}
+ 	</select>
+
+	<insert id="insertFile">
+		INSERT INTO t_file
+		(
+				fileName
+			,	filePath
+			,	orgName
+			,	cateCode
+			,	custCode
+			,	writeUser
+			,	fileType
+			,	fileSize
+		)
+		VALUES
+		(
+				#{savefile}
+			,	#{savepath}
+			,	#{original_file}
+			,	#{uploadType}
+			,	#{custCode}
+			,	#{sessionID}
+			,	#{filetype}			
+			,	#{filesize}			
+		)
+	</insert>
+
+    <select id="selectGalleryCnt">
+        select
+            COUNT(*) AS cnt
+        from
+            t_file
+        where  custCode = #{custSeq} 
+        AND    cateCode = 'gallery'
+    </select>
+
+    <select id="selectGallery">
+        select
+                fileName
+            ,   filePath
+			,	fileType
+			,	fileCaption
+			,	fileThumb
+        from
+            t_file
+        where  custCode = #{custSeq} 
+        AND    cateCode = 'gallery'
+		LIMIT ${pageSize} OFFSET ${pageOffset}
+    </select>
+	
+	<insert id="insertFileGallery">
+		INSERT INTO t_file
+		(
+				fileName
+			,	filePath
+			,	orgName
+			,	cateCode
+			,	custCode
+			,	writeUser
+			,	fileType
+			,	fileSize
+			,	fileThumb
+		)
+		VALUES
+		(
+				#{savefile}
+			,	#{savepath}
+			,	#{original_file}
+			,	#{uploadType}
+			,	#{custCode}
+			,	#{sessionID}
+
+			,	#{filetype}			
+			,	#{filesize}			
+			,	#{fileThumb}
+		)
+	</insert>
+
+	<select id="selectCustGalleryCnt">
+        SELECT
+            COUNT(*) AS cnt
+        FROM
+            T_FILE_GALLERY
+        WHERE	CUST_SEQ = #{custSeq} 
+        AND		CATE_CD = #{cateCd}
+		AND		DEL_YN = 'N'
+    </select>
+	
+    <select id="selectCustGallery">
+        SELECT
+                FG.IDX
+            ,   FG.CATE_CD
+			,	FG.FILE_NAME
+			,	FG.FILE_PATH
+			,	FG.ORG_NAME
+			,	FG.FILE_TYPE
+			,	FG.FILE_THUMB
+			,	DATE_FORMAT(FG.INPUT_DT,'%Y-%m-%d(%a) %h:%i','ko_KR') AS INPUT_DT
+			,	DATE_FORMAT(FG.UPDATE_DT,'%Y-%m-%d(%a) %h:%i','ko_KR') AS UPDATE_DT
+        FROM
+            T_FILE_GALLERY AS FG
+        WHERE	FG.CUST_SEQ = #{custSeq} 
+        AND		FG.CATE_CD = #{cateCd}
+		AND		FG.DEL_YN = 'N'
+		ORDER BY 
+		<choose>
+			<when test='order == "dateDesc"'>
+				FG.INPUT_DT DESC, FG.IDX DESC
+			</when>
+			<when test='order == "nameAsc"'>
+				FG.FILE_NAME ASC
+			</when>
+			<otherwise>FG.IDX DESC</otherwise>
+		</choose>
+        LIMIT ${pageSize} OFFSET ${pageOffset}
+    </select>
+
+	<insert id="insertCustGallery">
+		INSERT INTO T_FILE_GALLERY
+		(
+				CATE_CD
+			,	FILE_NAME
+			,	FILE_PATH
+			,	ORG_NAME
+			,	FILE_SIZE
+			,	FILE_TYPE
+			,	FILE_THUMB
+			,	CUST_SEQ
+			,	INPUT_ID
+		)
+		VALUES
+		(
+				#{cateCd}
+			,	#{fileName}
+			,	#{filePath}
+			,	#{fileName}
+			,	#{fileSize}
+			,	#{fileType}
+			,	#{fileThumb}
+			,	#{custSeq}
+			,	#{sessionId}
+		)
+	</insert>
+
+	<update id="deleteCustGallery">
+        UPDATE T_FILE_GALLERY
+        SET DEL_YN 		= 'Y'
+		,	UPDATE_ID 	= #{sessionId} 
+		,	UPDATE_DT 	= NOW()
+        WHERE IDX = #{idx}
+    </update>
+
+	<update id="updateRenameFile">
+        UPDATE T_FILE_GALLERY
+        SET FILE_NAME	= #{fileName}
+		,	UPDATE_ID 	= #{sessionId} 
+		,	UPDATE_DT 	= NOW()
+        WHERE IDX = #{idx}
+    </update>
+	
+    <select id="selectCustGalleryDetail">
+        SELECT
+                FG.IDX
+            ,   FG.CATE_CD
+			,	FG.FILE_NAME
+			,	FG.FILE_PATH
+			,	FG.ORG_NAME
+			,	FG.FILE_TYPE
+			,	FG.FILE_THUMB
+			,	DATE_FORMAT(FG.INPUT_DT,'%Y-%m-%d(%a) %h:%i','ko_KR') AS INPUT_DT
+			,	DATE_FORMAT(FG.UPDATE_DT,'%Y-%m-%d(%a) %h:%i','ko_KR') AS UPDATE_DT
+        FROM
+            T_FILE_GALLERY AS FG
+        WHERE	FG.IDX = #{idx}
+    </select>
+	
+    <select id="selectCustGalleryDetailForThumb">
+        SELECT
+                FG.IDX
+            ,   FG.CATE_CD
+			,	FG.FILE_NAME
+			,	FG.FILE_PATH
+			,	FG.ORG_NAME
+			,	FG.FILE_TYPE
+			,	FG.FILE_THUMB
+			,	FG.CUST_SEQ
+        FROM
+            T_FILE_GALLERY AS FG
+        WHERE	FG.FILE_TYPE = 'video/mp4'
+		  AND	FG.DEL_YN = 'N'
+		  AND	( FG.FILE_THUMB IS NULL OR FG.FILE_THUMB = '' )
+		  LIMIT 10
+    </select>
+
+	<update id="updateCustGalleryThumb">
+        UPDATE T_FILE_GALLERY
+        SET FILE_THUMB	= #{fileThumb}
+        WHERE IDX = #{idx}
+    </update>
+	
+</mapper>

@@ -1,0 +1,12 @@
+{
+  "user": "dentop",
+  "password": "dentop",
+  "server": "192.168.70.63",
+  "port": 51433,
+  "database": "Dentop",
+  "options": {
+    "instanceName": "ipro",
+    "encrypt": false,
+    "trustServerCertificate": true
+  }
+}

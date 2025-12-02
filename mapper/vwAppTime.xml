@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="vwAppTime"> 
+    <select id="selectIproList">
+		select 
+			t.id
+			,t.AppDate 
+			,t.AppTime
+			,case
+				when t.id ='' then t.Name 
+				else p.name
+			end name 
+			,t.Doctor
+			,t.Duration
+			,t.Todo
+			,t.AppType
+			,t.ChangeType
+			,t.stat
+			,t.ExecFlag
+			,t.TreatmentKind
+			,t.TreatmentKind2
+			,case 
+				WHEN ISNULL(t.id, '') = ''  THEN ISNULL(NULLIF(t.NonePatientPhone, ''), '-') 
+				ELSE ISNULL(NULLIF(p.CELLPHONE, ''), '-') 
+			end phone
+			,p.PNT_ID
+			,p.Gender 
+			,p.ChartID 
+			,p.BIRTH_DAT
+		from vwAppTime t
+		left join vwPatient p
+			on t.id = p.id
+
+            where appDate  <![CDATA[ >= ]]> #{reservationStartDate}
+			AND appDate <![CDATA[ <= ]]>  #{reservationEndDate} 
+	</select>
+</mapper>

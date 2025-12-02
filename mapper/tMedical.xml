@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tMedical"> 
+
+    <select id="selectMedical">
+
+        SELECT
+            I_SEQ																				-- 일련번호
+            , CI.CUST_SEQ																		-- 고객일련번호
+            , CI.CUST_CHART_NO																	-- 차트번호
+            <choose>
+                <when test="sessionRole != null and sessionRole !='' and (sessionRole == 'A001' or sessionRole == 'A004')">
+                ,	CI.CUST_NAME
+                ,	CI.CUST_PHONE
+                </when>
+                <otherwise>
+                ,	'*****' AS CUST_NAME
+                ,	'***-****-****' AS CUST_PHONE
+                </otherwise>
+            </choose> 
+            , CI.CUST_ADDRESS																	-- 주소
+            , CI.CUST_BIRTHDAY																	-- 생년월일
+            , CI.CUST_SEX																		-- 성별
+            , DATE_FORMAT(CI.RESERVATION_RECALL_DATE, '%Y.%m.%d') AS	RESERVATION_RECALL_DATE -- 예약/리콜
+            , DATE_FORMAT(CI.NEXT_RESERVATION_DATE, '%Y.%m.%d') AS NEXT_RESERVATION_DATE     -- 다음예약
+            , DATE_FORMAT(CI.NEXT_RECALL_DATE,'%Y.%m.%d') AS NEXT_RECALL_DATE                -- 다음리콜
+            , DATE_FORMAT(CI.FIRST_VISITED_DATE,'%Y.%m.%d') AS FIRST_VISITED_DATE            -- 최초내원
+            , DATE_FORMAT(CI.LAST_VISITED_DATE,'%Y.%m.%d') AS LAST_VISITED_DATE              -- 최종내원
+            , CI.VISIT_TYPE																		-- 내원유형
+            , CI.PREFERRED_CURE_TYPE															-- 고객분류
+            , CI.PATIENT_TYPE																	-- 고객구분1
+            , CI.CONFIRMED_CURE_TYPE															-- 고객구분2
+            , CI.CURE_STATUS																	-- 고객구분3
+            , CI.COUNSEL_RESULT																	-- 상담구분
+            , (SELECT TA_USER_NAME FROM T_ADMIN WHERE TA_INDEX = CI.DOCTOR) AS DOCTOR			-- 주치의
+            , (SELECT TA_USER_NAME FROM T_ADMIN WHERE TA_INDEX = CI.COORDINATOR) AS COORDINATOR	-- 담당실장
+            , (SELECT TA_USER_NAME FROM T_ADMIN WHERE TA_INDEX = CI.TM) AS TM					-- 텔레마케터
+            , C.IS_MINISHED																		
+            , IF(C.IS_MINISHED = 1, '완료', '미완료' ) AS IS_MINISHED_TXT
+        FROM CRM.T_CUSTOMER_IPRO CI
+        INNER JOIN T_CUSTOMER C
+        ON CI.CUST_SEQ = C.CUSTOMER_IDX  AND C.STATUS NOT IN ('delete','temporary')
+        WHERE C.CUSTOMER_IDX = #{custSeq}
+
+    </select>
+
+</mapper>

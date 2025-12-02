@@ -1,0 +1,680 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="tInsight"> 
+
+
+    <select id="selectChart2B">
+        select
+                (
+                        select 
+                            count(*) 
+                        from t_customer 
+                        where 1=1
+                        and status NOT IN ('delete','temporary')
+                        <if test="searchCustCate != null and searchCustCate != ''">
+                            <if test="searchCustCate == '01'">
+                                AND CUST_VIP != ''
+                            </if>
+                            <if test="searchCustCate == '02'">
+                                AND (CUST_DOCTOR = #{userName} OR CUST_MANAGER = #{userName})
+                            </if>
+                            <if test="searchCustCate == '03'">
+                                AND EXISTS (
+                                    SELECT 1
+                                    FROM   t_customer_favorite X
+                                    WHERE  X.CUST_SEQ = CUSTOMER_IDX 
+                                    AND    X.DEL_YN = 'N'
+                                    AND    X.FAVORITE_YN = 'Y'
+                                    AND    X.MANAGER_ID = #{sessionId}
+                                )                
+                            </if>            
+                        </if>                         
+                ) as all_count
+            ,   count(*) as all_stop_count
+            ,   ifnull( sum(case when invitee_count = 1 then 1 else 0 end), 0) as mem_level1_count
+            ,   ifnull( sum(case when invitee_count  <![CDATA[ >= ]]> 2 and  invitee_count  <![CDATA[ <= ]]>  99 then 1 else 0 end), 0) as mem_level_2_count
+            ,   ifnull( sum(case when invitee_count  <![CDATA[ >= ]]> 100 then 1 else 0 end), 0) as mem_level_100_count
+        from
+            t_customer as a
+        where
+
+        <choose>
+            <when test=" isSearch == 'A' ">
+                datediff(now(), last_invitation_time) <![CDATA[ <= ]]> 30 
+            </when>   
+
+            <when test=" isSearch == 'B' ">
+                datediff(now(), last_invitation_time) <![CDATA[ <= ]]> 90 
+            </when>   
+
+            <when test=" isSearch == 'C' ">
+                datediff(now(), last_invitation_time) <![CDATA[ <= ]]> 180 
+            </when>                       
+
+            <when test=" isSearch == 'D' ">
+                datediff(now(), last_invitation_time) <![CDATA[ <= ]]> 365 
+            </when>                                           
+
+            <when test=" isSearch == 'E' ">
+                datediff(now(), last_invitation_time) <![CDATA[ > ]]> 365 
+            </when>  
+        </choose>    
+
+        <if test="searchCustCate != null and searchCustCate != ''">
+            <if test="searchCustCate == '01'">
+                AND a.CUST_VIP != ''
+            </if>
+            <if test="searchCustCate == '02'">
+                AND (a.CUST_DOCTOR = #{userName} OR a.CUST_MANAGER = #{userName})
+            </if>
+            <if test="searchCustCate == '03'">
+                AND EXISTS (
+                    SELECT 1
+                    FROM   t_customer_favorite X
+                    WHERE  X.CUST_SEQ = a.CUSTOMER_IDX 
+                    AND    X.DEL_YN = 'N'
+                    AND    X.FAVORITE_YN = 'Y'
+                    AND    X.MANAGER_ID = #{sessionId}
+                )                
+            </if>            
+        </if>
+        and a.status NOT IN ('delete','temporary')
+    </select>
+
+
+    <select id="selectChart21A">
+            with recursive dt_table as (
+                select date_add(now(), interval -5 week) dt, 1 lv from dual
+                union all
+                select DATE_ADD(date_add(now(), interval -5 week), interval DT_TABLE.lv week) dt, DT_TABLE.lv+1 as lv from DT_TABLE where DT_TABLE.lv <![CDATA[ < ]]>   5
+            )
+
+            select
+                  concat(a.week, '주차') as display
+                , coalesce(sum(b.customer_cnt),0) as value
+            from
+            (
+                select
+                    cast(dt as date) as start_date
+                    ,date_add(cast(dt as date), interval 7 day) as end_date
+                    , row_number() over(order by lv desc) as week
+                from 
+                    DT_TABLE 
+                ) a
+                left join
+                (
+                    select
+                            b.first_visited_date 
+                        ,   count(*) as customer_cnt
+                        
+                    from
+                        t_customer a inner join t_customer_ipro b on a.customer_idx = b.cust_seq and a.status NOT IN ('delete','temporary')
+                    Where
+                        ( select count(invitee_chartno) from t_customer_invite where invitee_chartno = a.cust_chartno and intro_type_cd = 'C027_001' AND DEL_YN ='N' ) <![CDATA[ > ]]>  0 
+                    and
+                        datediff(now(), b.first_visited_date) <![CDATA[ <= ]]>  35
+
+                    <if test="searchCustCate != null and searchCustCate != ''">
+                        <if test="searchCustCate == '01'">
+                            AND a.CUST_VIP != ''
+                        </if>
+                        <if test="searchCustCate == '02'">
+                            AND (a.CUST_DOCTOR = #{userName} OR a.CUST_MANAGER = #{userName})
+                        </if>
+                        <if test="searchCustCate == '03'">
+                            AND EXISTS (
+                                SELECT 1
+                                FROM   t_customer_favorite X
+                                WHERE  X.CUST_SEQ = a.CUSTOMER_IDX
+                                AND    X.DEL_YN = 'N'
+                                AND    X.FAVORITE_YN = 'Y'
+                                AND    X.MANAGER_ID = #{sessionId}
+                            )                
+                        </if>            
+                    </if>
+
+                    group by b.first_visited_date
+                ) b
+            on
+            b.first_visited_date between a.start_date and a.end_date
+            group by 1
+    </select>
+
+
+    <select id="selectChart21B">
+
+            with recursive mon_table as (
+                <choose>
+                    <when test=" isSearch == 'B' ">
+                        select date_add(now(), interval -3 month) mon, 1 lv from dual
+                        union all                    
+                        select DATE_ADD(date_add(now(), interval -3 month), interval mon_table.lv month) mon, mon_table.lv+1 as lv from mon_table where mon_table.lv  <![CDATA[ < ]]> 3
+                    </when>   
+
+                    <when test=" isSearch == 'C' ">
+                        select date_add(now(), interval -6 month) mon, 1 lv from dual
+                        union all                                     
+                        select DATE_ADD(date_add(now(), interval -6 month), interval mon_table.lv month) mon, mon_table.lv+1 as lv from mon_table where mon_table.lv  <![CDATA[ < ]]> 6
+                    </when>   
+
+                    <when test=" isSearch == 'D' ">
+
+                        select date_add(now(), interval -12 month) mon, 1 lv from dual
+                        union all                                     
+                         select DATE_ADD(date_add(now(), interval -12 month), interval mon_table.lv month) mon, mon_table.lv+1 as lv from mon_table where mon_table.lv  <![CDATA[ < ]]> 12
+                    </when>                                                           
+                </choose>    
+            )
+
+            select
+                tbl1.yearMonth as display
+                , ifnull(tbl2.cnt,0) as value
+            from
+            (
+                select 
+                    date_format(mon, '%Y-%m') as yearMonth
+                from mon_table
+            ) tbl1
+            left join 
+            (
+                select
+                    tbl.cust_visit
+                    , count(tbl.cust_name) as cnt
+                from
+                (
+                    select
+                        date_format(b.first_visited_date, '%Y-%m') as cust_visit
+                        , a.cust_name
+                    from
+                        t_customer a inner join t_customer_ipro b on a.customer_idx = b.cust_seq and a.status NOT IN ('delete','temporary')
+                    Where
+                        ( select count(invitee_chartno) from t_customer_invite where invitee_chartno = a.cust_chartno and intro_type_cd = 'C027_001' AND DEL_YN = 'N' )  <![CDATA[ > ]]>  0   
+                        
+                        <if test="searchCustCate != null and searchCustCate != ''">
+                            <if test="searchCustCate == '01'">
+                                AND a.CUST_VIP != ''
+                            </if>
+                            <if test="searchCustCate == '02'">
+                                AND (a.CUST_DOCTOR = #{userName} OR a.CUST_MANAGER = #{userName})
+                            </if>
+                            <if test="searchCustCate == '03'">
+                                AND EXISTS (
+                                    SELECT 1
+                                    FROM   t_customer_favorite X
+                                    WHERE  X.CUST_SEQ = a.CUSTOMER_IDX
+                                    AND    X.DEL_YN = 'N'
+                                    AND    X.FAVORITE_YN = 'Y'
+                                    AND    X.MANAGER_ID = #{sessionId}
+                                )                
+                            </if>            
+                        </if>
+                )  tbl
+                group by tbl.cust_visit     
+            ) tbl2
+            on tbl1.yearMonth = tbl2.cust_visit
+            order by tbl1.yearMonth asc
+    </select>
+
+    <select id="selectChart21E">
+        select
+                 tbl.visitYearDate  as display
+            ,    count(tbl.visitYearDate) as value
+        
+        from
+        (
+            select
+                    b.first_visited_date
+                ,   DATE_FORMAT(b.first_visited_date, '%Y')  as visitYearDate
+                ,   a.cust_name
+                
+            from
+                t_customer a inner join t_customer_ipro b on a.customer_idx = b.cust_seq and a.status NOT IN ('delete','temporary')
+            where
+                ( select count(invitee_chartno) from t_customer_invite where invitee_chartno = a.cust_chartno and intro_type_cd = 'C027_001' AND DEL_YN = 'N' ) <![CDATA[ > ]]>  0 
+            <if test="searchCustCate != null and searchCustCate != ''">
+                <if test="searchCustCate == '01'">
+                    AND a.CUST_VIP != ''
+                </if>
+                <if test="searchCustCate == '02'">
+                    AND (a.CUST_DOCTOR = #{userName} OR a.CUST_MANAGER = #{userName})
+                </if>
+                <if test="searchCustCate == '03'">
+                    AND EXISTS (
+                        SELECT 1
+                        FROM   t_customer_favorite X
+                        WHERE  X.CUST_SEQ = a.CUSTOMER_IDX
+                        AND    X.DEL_YN = 'N'
+                        AND    X.FAVORITE_YN = 'Y'
+                        AND    X.MANAGER_ID = #{sessionId}
+                    )                
+                </if>            
+            </if>           
+        ) tbl
+        group by tbl.visitYearDate
+        order by tbl.visitYearDate asc
+    </select>
+
+    <select id="selectBusinessMeeting">
+        WITH CATE_CNT AS (
+            SELECT 
+                CATEGORY_CD,
+                (SELECT X.TCD_TITLE FROM t_code_detail X WHERE X.TCD_CODE = A.CATEGORY_CD)  AS CATEGORY_NM,
+                COUNT(CATEGORY_CD) AS CATEGORY_COUNT
+            FROM T_CUSTOMER_HISTORY A
+            WHERE CATEGORY_CD IN ('H08', 'H09', 'H14', 'H15', 'H17', 'H18', 'H19' )
+            AND DEL_YN = 'N'            
+            <if test="searchCustCate != null and searchCustCate != ''">
+                <if test="searchCustCate == '01'">                    
+                    AND CUST_SEQ IN (
+                        SELECT CUSTOMER_IDX
+                        FROM T_CUSTOMER
+                        WHERE CUST_VIP != ''
+                        AND  STATUS NOT IN ('delete','temporary')
+                    )
+                </if>
+                <if test="searchCustCate == '02'">                    
+                    AND CUST_SEQ IN (
+                        SELECT CUSTOMER_IDX
+                        FROM T_CUSTOMER
+                        WHERE (CUST_DOCTOR = #{userName} OR CUST_MANAGER = #{userName})
+                        AND  STATUS NOT IN ('delete','temporary')
+                    )
+                </if>
+                <if test="searchCustCate == '03'">
+                    AND CUST_SEQ IN (
+                        SELECT CUSTOMER_IDX
+                        FROM T_CUSTOMER a
+                        WHERE STATUS NOT IN ('delete','temporary')
+                        AND   EXISTS (
+                                SELECT 1
+                                FROM   t_customer_favorite X
+                                WHERE  X.CUST_SEQ = a.CUSTOMER_IDX 
+                                AND    X.DEL_YN = 'N'
+                                AND    X.FAVORITE_YN = 'Y'
+                                AND    X.MANAGER_ID = #{sessionId}
+                            )
+                    )                    
+                </if>            
+            </if>
+            <if test="startDt != null and startDt != ''">
+            AND DATE_FORMAT(START_DT, '%Y-%m-%d') <![CDATA[ >= ]]> #{startDt}
+            </if>
+            <if test="endDt != null and endDt != ''">
+            AND DATE_FORMAT(END_DT, '%Y-%m-%d') <![CDATA[ <= ]]> #{endDt}
+            </if>
+            GROUP BY CATEGORY_CD, CATEGORY_NM
+        ),
+        TOT_CNT AS (
+            SELECT COUNT(*) AS TOTAL_COUNT
+            FROM T_CUSTOMER_HISTORY
+            WHERE CATEGORY_CD IN ('H08', 'H09', 'H14', 'H15', 'H17', 'H18', 'H19' )
+            AND DEL_YN = 'N'
+            <if test="searchCustCate != null and searchCustCate != ''">
+                <if test="searchCustCate == '01'">                    
+                    AND CUST_SEQ IN (
+                        SELECT CUSTOMER_IDX
+                        FROM T_CUSTOMER
+                        WHERE CUST_VIP != ''
+                        AND  STATUS NOT IN ('delete','temporary')
+                    )
+                </if>
+                <if test="searchCustCate == '02'">                    
+                    AND CUST_SEQ IN (
+                        SELECT CUSTOMER_IDX
+                        FROM T_CUSTOMER
+                        WHERE (CUST_DOCTOR = #{userName} OR CUST_MANAGER = #{userName})
+                        AND  STATUS NOT IN ('delete','temporary')
+                    )
+                </if>
+                <if test="searchCustCate == '03'">
+                    AND CUST_SEQ IN (
+                        SELECT CUSTOMER_IDX
+                        FROM T_CUSTOMER a
+                        WHERE STATUS NOT IN ('delete','temporary')
+                        AND   EXISTS (
+                                SELECT 1
+                                FROM   t_customer_favorite X
+                                WHERE  X.CUST_SEQ = a.CUSTOMER_IDX 
+                                AND    X.DEL_YN = 'N'
+                                AND    X.FAVORITE_YN = 'Y'
+                                AND    X.MANAGER_ID = #{sessionId}
+                            )
+                    )                    
+                </if>            
+            </if>
+            <if test="startDt != null and startDt != ''">
+            AND DATE_FORMAT(START_DT, '%Y-%m-%d') <![CDATA[ >= ]]> #{startDt}
+            </if>
+            <if test="endDt != null and endDt != ''">
+            AND DATE_FORMAT(END_DT, '%Y-%m-%d') <![CDATA[ <= ]]> #{endDt}
+            </if>
+        )
+        SELECT 
+            C.CATEGORY_CD,
+            C.CATEGORY_NM,
+            C.CATEGORY_COUNT,
+            ROUND((C.CATEGORY_COUNT / T.TOTAL_COUNT) * 100, 2) AS PERCENTAGE
+        FROM CATE_CNT C
+        CROSS JOIN TOT_CNT T
+    </select>
+
+    <sql id="whereStepCommon">
+        WHERE H.DEL_YN = 'N'
+          AND H.CATEGORY_CD = #{categoryCd}
+          <if test="startDt != null and startDt != ''">
+          AND DATE_FORMAT(START_DT, '%Y-%m-%d') <![CDATA[ >= ]]> #{startDt}
+          </if>
+          <if test="endDt != null and endDt != ''">
+          AND DATE_FORMAT(END_DT, '%Y-%m-%d') <![CDATA[ <= ]]> #{endDt}
+          </if>
+    </sql>
+
+    <select id="selectBusinessMeetingDetail">
+        SELECT
+            COUNT(*) AS CNT
+        FROM
+            T_CUSTOMER_HISTORY as H
+        <include refid="whereStepCommon"></include>
+        AND H.CUST_SEQ IN (
+            SELECT
+                CUSTOMER_IDX
+            FROM
+                t_customer as C
+            WHERE ( CUST_CHARTNO IS NULL  OR CUST_CHARTNO = '' )
+                AND EXISTS (
+                    (
+                        SELECT
+                            1
+                        FROM
+                            T_CUSTOMER_HISTORY AS TCH
+                        WHERE
+                            TCH.CATEGORY_CD IN (
+                                'H08',
+                                'H09',
+                                'H14',
+                                'H15',
+                                'H16',
+                                'H17',
+                                'H18',
+                                'H19'
+                            )
+                        AND TCH.CUST_SEQ = C.CUSTOMER_IDX
+                        AND TCH.DEL_YN = 'N'
+                        AND TCH.START_DT <![CDATA[ >= ]]> DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 DAY), '%Y-%m-%d')
+                    )
+                )
+                <if test="searchCustCate != null and searchCustCate != ''">
+                    <if test="searchCustCate == '01'">
+                        AND C.CUST_VIP != ''
+                    </if>
+                    <if test="searchCustCate == '02'">
+                        AND (C.CUST_DOCTOR = #{userName} OR C.CUST_MANAGER = #{userName})
+                    </if>
+                    <if test="searchCustCate == '03'">
+                        AND EXISTS (
+                            SELECT 1
+                            FROM   t_customer_favorite X
+                            WHERE  X.CUST_SEQ = C.CUSTOMER_IDX 
+                            AND    X.DEL_YN = 'N'
+                            AND    X.FAVORITE_YN = 'Y'
+                            AND    X.MANAGER_ID = #{sessionId}
+                        )                
+                    </if>            
+                </if>
+                AND C.STATUS NOT IN ('delete','temporary')
+        )
+        
+        UNION ALL
+
+        SELECT
+            COUNT(*) AS CNT
+        FROM
+            T_CUSTOMER_HISTORY as H
+        <include refid="whereStepCommon"></include>
+        AND H.CUST_SEQ IN (
+            SELECT
+                CUSTOMER_IDX
+            FROM
+            t_customer as C
+            WHERE ( CUST_CHARTNO IS NULL  OR CUST_CHARTNO = '' )
+                AND EXISTS (
+                    (
+                        SELECT
+                            1
+                        FROM
+                            T_CUSTOMER_HISTORY AS TCH
+                        WHERE
+                            TCH.CATEGORY_CD IN (
+                                'H08',
+                                'H09',
+                                'H14',
+                                'H15',
+                                'H16',
+                                'H17',
+                                'H18',
+                                'H19'
+                            )
+                        AND TCH.CUST_SEQ = C.CUSTOMER_IDX
+                        AND TCH.DEL_YN = 'N'
+                        AND TCH.START_DT <![CDATA[ < ]]> DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 1 DAY), '%Y-%m-%d')
+                    )
+                )
+                <if test="searchCustCate != null and searchCustCate != ''">
+                    <if test="searchCustCate == '01'">
+                        AND C.CUST_VIP != ''
+                    </if>
+                    <if test="searchCustCate == '02'">
+                        AND (C.CUST_DOCTOR = #{userName} OR C.CUST_MANAGER = #{userName})
+                    </if>
+                    <if test="searchCustCate == '03'">
+                        AND EXISTS (
+                            SELECT 1
+                            FROM   t_customer_favorite X
+                            WHERE  X.CUST_SEQ = C.CUSTOMER_IDX 
+                            AND    X.DEL_YN = 'N'
+                            AND    X.FAVORITE_YN = 'Y'
+                            AND    X.MANAGER_ID = #{sessionId}
+                        )                
+                    </if>            
+                </if>
+                AND C.STATUS NOT IN ('delete','temporary')
+        )
+
+        UNION ALL
+
+        SELECT
+            COUNT(*) AS CNT
+        FROM
+            T_CUSTOMER_HISTORY as H
+        <include refid="whereStepCommon"></include>
+        AND H.CUST_SEQ IN (
+            SELECT
+                CUSTOMER_IDX
+            FROM
+                t_customer as C
+            WHERE IS_MINISHED = 0
+                AND CUST_CHARTNO IS NOT NULL
+                AND CUST_CHARTNO != ''
+                <if test="searchCustCate != null and searchCustCate != ''">
+                    <if test="searchCustCate == '01'">
+                        AND C.CUST_VIP != ''
+                    </if>
+                    <if test="searchCustCate == '02'">
+                        AND (C.CUST_DOCTOR = #{userName} OR C.CUST_MANAGER = #{userName})
+                    </if>
+                    <if test="searchCustCate == '03'">
+                        AND EXISTS (
+                            SELECT 1
+                            FROM   t_customer_favorite X
+                            WHERE  X.CUST_SEQ = C.CUSTOMER_IDX 
+                            AND    X.DEL_YN = 'N'
+                            AND    X.FAVORITE_YN = 'Y'
+                            AND    X.MANAGER_ID = #{sessionId}
+                        )                
+                    </if>            
+                </if>
+                AND C.STATUS NOT IN ('delete','temporary')
+        )
+        
+        UNION ALL
+
+        SELECT
+            COUNT(*) AS CNT
+        FROM
+            T_CUSTOMER_HISTORY as H
+        <include refid="whereStepCommon"></include>
+        AND H.CUST_SEQ IN (
+            SELECT
+                CUSTOMER_IDX
+            FROM
+                t_customer as C
+            WHERE
+                IS_MINISHED = 1
+                AND CUST_CHARTNO IS NOT NULL
+                AND CUST_CHARTNO != ''
+                <if test="searchCustCate != null and searchCustCate != ''">
+                    <if test="searchCustCate == '01'">
+                        AND C.CUST_VIP != ''
+                    </if>
+                    <if test="searchCustCate == '02'">
+                        AND (C.CUST_DOCTOR = #{userName} OR C.CUST_MANAGER = #{userName})
+                    </if>
+                    <if test="searchCustCate == '03'">
+                        AND EXISTS (
+                            SELECT 1
+                            FROM   t_customer_favorite X
+                            WHERE  X.CUST_SEQ = C.CUSTOMER_IDX 
+                            AND    X.DEL_YN = 'N'
+                            AND    X.FAVORITE_YN = 'Y'
+                            AND    X.MANAGER_ID = #{sessionId}
+                        )                
+                    </if>            
+                </if>
+                AND C.STATUS NOT IN ('delete','temporary')
+        )
+        
+        UNION ALL
+
+        SELECT
+            COUNT(*) AS CNT
+        FROM
+            T_CUSTOMER_HISTORY as H
+        <include refid="whereStepCommon"></include>
+        AND H.CUST_SEQ IN (
+            SELECT
+                CUSTOMER_IDX
+            FROM
+                t_customer as C
+            WHERE
+                C.INVITEE_REFER_SCORE <![CDATA[ >= ]]> 1 AND C.INVITEE_REFER_SCORE <![CDATA[ < ]]> 2
+                <if test="searchCustCate != null and searchCustCate != ''">
+                    <if test="searchCustCate == '01'">
+                        AND C.CUST_VIP != ''
+                    </if>
+                    <if test="searchCustCate == '02'">
+                        AND (C.CUST_DOCTOR = #{userName} OR C.CUST_MANAGER = #{userName})
+                    </if>
+                    <if test="searchCustCate == '03'">
+                        AND EXISTS (
+                            SELECT 1
+                            FROM   t_customer_favorite X
+                            WHERE  X.CUST_SEQ = C.CUSTOMER_IDX 
+                            AND    X.DEL_YN = 'N'
+                            AND    X.FAVORITE_YN = 'Y'
+                            AND    X.MANAGER_ID = #{sessionId}
+                        )                
+                    </if>            
+                </if>
+                AND C.STATUS NOT IN ('delete','temporary')
+        )
+        
+        UNION ALL
+
+        SELECT
+            COUNT(*) AS CNT
+        FROM
+            T_CUSTOMER_HISTORY as H
+        <include refid="whereStepCommon"></include>
+        AND H.CUST_SEQ IN (
+            SELECT
+                CUSTOMER_IDX
+            FROM
+                t_customer as C
+            WHERE
+                C.INVITEE_REFER_SCORE <![CDATA[ >= ]]> 2
+                <if test="searchCustCate != null and searchCustCate != ''">
+                    <if test="searchCustCate == '01'">
+                        AND C.CUST_VIP != ''
+                    </if>
+                    <if test="searchCustCate == '02'">
+                        AND (C.CUST_DOCTOR = #{userName} OR C.CUST_MANAGER = #{userName})
+                    </if>
+                    <if test="searchCustCate == '03'">
+                        AND EXISTS (
+                            SELECT 1
+                            FROM   t_customer_favorite X
+                            WHERE  X.CUST_SEQ = C.CUSTOMER_IDX 
+                            AND    X.DEL_YN = 'N'
+                            AND    X.FAVORITE_YN = 'Y'
+                            AND    X.MANAGER_ID = #{sessionId}
+                        )                
+                    </if>            
+                </if>
+                AND C.STATUS NOT IN ('delete','temporary')
+        )
+        
+        UNION ALL
+
+        SELECT
+            COUNT(*) AS CNT
+        FROM
+            T_CUSTOMER_HISTORY as H
+        <include refid="whereStepCommon"></include>
+        AND H.CUST_SEQ IN (
+            SELECT
+                CUSTOMER_IDX
+            FROM
+                t_customer as C
+            WHERE
+                AND C.CUST_VIP IN ('VIP001','VIP002')
+                AND C.STATUS NOT IN ('delete','temporary')
+        )
+        
+        UNION ALL
+
+        SELECT
+            COUNT(*) AS CNT
+        FROM
+            T_CUSTOMER_HISTORY as H
+        <include refid="whereStepCommon"></include>
+        AND H.CUST_SEQ IN (
+            SELECT
+                CUSTOMER_IDX
+            FROM
+                t_customer as C
+            WHERE
+                CUST_PARTNER = 'Y'
+                <if test="searchCustCate != null and searchCustCate != ''">
+                    <if test="searchCustCate == '01'">
+                        AND C.CUST_VIP != ''
+                    </if>
+                    <if test="searchCustCate == '02'">
+                        AND (C.CUST_DOCTOR = #{userName} OR C.CUST_MANAGER = #{userName})
+                    </if>
+                    <if test="searchCustCate == '03'">
+                        AND EXISTS (
+                            SELECT 1
+                            FROM   t_customer_favorite X
+                            WHERE  X.CUST_SEQ = C.CUSTOMER_IDX 
+                            AND    X.DEL_YN = 'N'
+                            AND    X.FAVORITE_YN = 'Y'
+                            AND    X.MANAGER_ID = #{sessionId}
+                        )                
+                    </if>            
+                </if>
+                AND C.STATUS NOT IN ('delete','temporary')
+        )
+    </select>
+
+</mapper>

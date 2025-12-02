@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="tInterest"> 
+
+    <select id="selectCustomerInterest">    
+        SELECT
+            CD.TCD_CODE
+        ,	CD.TCD_TITLE
+        ,	CRE.INTEREST_SEQS
+        ,	CRE.INTEREST_VALUES
+        ,	CRE.INTEREST_NM_VALUES
+        FROM T_CODE_DETAIL AS CD
+        LEFT JOIN (
+            SELECT  GROUP_CONCAT(A.INTEREST_SEQ SEPARATOR '||') as INTEREST_SEQS
+                ,   GROUP_CONCAT(A.INTEREST_VALUE SEPARATOR '||') as INTEREST_VALUES
+                ,   GROUP_CONCAT(( 
+                        SELECT CD2.TCD_TITLE
+                        FROM T_CODE_DETAIL CD2
+                        WHERE CD2.TCD_MASTER_CODE = 'C031'
+                        AND CD2.TCD_CODE = A.INTEREST_VALUE
+                        AND CD2.TCD_DELYN ='N'
+                        AND CD2.TCD_USEYN ='Y'
+                    ) SEPARATOR '||' ) AS INTEREST_NM_VALUES
+                ,   A.INTEREST_TYPE
+            FROM T_CUSTOMER_INTEREST A
+            WHERE  A.CUST_SEQ = #{custSeq}
+            GROUP BY A.INTEREST_TYPE
+        ) AS CRE
+        ON CRE.INTEREST_TYPE=CD.TCD_CODE
+        WHERE CD.TCD_MASTER_CODE = 'C031'
+        AND CD.TCD_DELYN = 'N'
+        AND CD.TCD_USEYN = 'Y'
+        AND CD.TCD_LEVEL = 0
+    </select>
+
+    <delete id="deleteCustomerInterest">
+        DELETE FROM T_CUSTOMER_INTEREST
+        WHERE CUST_SEQ = #{custSeq}
+    </delete>
+
+    <insert id="insertCustomerInterest">        
+        INSERT INTO T_CUSTOMER_INTEREST
+        (
+                CUST_SEQ
+            ,   INTEREST_TYPE
+            ,   INTEREST_VALUE
+            ,   INPUT_ID
+            ,   INPUT_DT
+        )
+        VALUES
+        <foreach collection="codeObjArray" item="item" separator=",">
+        (
+                #{custSeq}
+            ,   #{item.key}
+            ,   #{item.value}
+            ,   #{sessionId}
+            ,   NOW()
+        )
+        </foreach>
+    </insert>
+
+    <select id="selectCustomerPreference">    
+        SELECT 
+                CD.TCD_CODE                                         
+            ,	CD.TCD_TITLE
+            ,	CD.TCD_ATTR5
+            ,	CD.TCD_ORDER
+            ,	TBL.PREFERENCE_TYPE
+            ,	TBL.PREFERENCE_TYPE_NM
+            ,	TBL.PREFERENCE_VALUE
+            ,	( SELECT IFNULL(CD3.TCD_ORDER, '99')
+                    FROM T_CODE_DETAIL CD3 
+                    WHERE CD3.TCD_MASTER_CODE = 'C030' 
+                    AND CD.TCD_PARENT = CD3.TCD_CODE
+                    AND CD3.TCD_DELYN ='N' 
+                    AND CD3.TCD_USEYN ='Y' ) as ORDERNUM
+        FROM T_CODE_DETAIL AS CD
+        LEFT JOIN (
+            SELECT 
+                    A.PREFERENCE_TYPE
+                ,   ( SELECT CD2.TCD_TITLE 
+                        FROM T_CODE_DETAIL CD2 
+                       WHERE CD2.TCD_MASTER_CODE = 'C030' 
+                         AND CD2.TCD_CODE = A.PREFERENCE_TYPE 
+                         AND CD2.TCD_DELYN ='N' 
+                         AND CD2.TCD_USEYN ='Y' 
+                    ) AS PREFERENCE_TYPE_NM
+                ,   A.PREFERENCE_VALUE
+            FROM T_CUSTOMER_PREFERENCE A
+            WHERE  A.CUST_SEQ = #{custSeq}
+        ) AS TBL
+        ON TBL.PREFERENCE_TYPE=CD.TCD_CODE
+        WHERE CD.TCD_MASTER_CODE = 'C030'
+        AND CD.tcd_delyn = 'N'
+        AND CD.tcd_useyn = 'Y'
+        AND CD.tcd_level = 1
+        ORDER BY ORDERNUM, CD.TCD_ORDER, CD.TCD_CODE
+    </select>
+
+    <delete id="deleteCustomerPreference">
+        DELETE FROM T_CUSTOMER_PREFERENCE
+        WHERE CUST_SEQ = #{custSeq}
+    </delete>
+
+    <insert id="insertCustomerPreference">
+        INSERT INTO T_CUSTOMER_PREFERENCE
+        (
+                CUST_SEQ
+            ,   PREFERENCE_TYPE
+            ,   PREFERENCE_VALUE            
+            ,   INPUT_ID
+            ,   INPUT_DT
+        )
+        VALUES
+        <foreach collection="codeObjArray" item="item" separator=",">
+        (
+                #{custSeq}
+            ,   #{item.key}
+            ,   #{item.value}
+            ,   #{sessionId}
+            ,   NOW()
+        )
+        </foreach>
+    </insert>
+
+</mapper>

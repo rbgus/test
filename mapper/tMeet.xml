@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="tMeet"> 
+
+
+    <insert id="insertTrend"> 
+        insert into t_customer_keyword
+        (
+                CUST_SEQ
+            ,   MANAGER_ID
+            ,   KEYWORD
+            ,   RESULT
+            ,   RSS
+        )
+        values
+        (
+                #{custSeq}
+            ,   #{sessionId}
+            ,   #{trendKeyword}
+            ,   #{content}
+            ,   #{rss}
+        )
+    </insert>
+
+    <update id="deleteTrend"> 
+        UPDATE t_customer_keyword SET        
+                DEL_YN      = 'Y'
+            ,   UPDATE_DT   = now() 
+        WHERE KEYWORD_SEQ = #{trendSeq}
+    </update>       
+
+    <select id="selectTrendCnt">    
+        SELECT  
+            COUNT(A.KEYWORD_SEQ) AS cnt
+        FROM
+            t_customer_keyword as A
+        WHERE
+            CUST_SEQ = #{custSeq}
+        AND
+            DEL_YN = 'N'        
+    </select>
+
+    <select id="selectTrend">
+    
+        SELECT
+                KEYWORD_SEQ
+            ,   KEYWORD
+            ,   DATE_FORMAT(UPDATE_DT, '%Y.%m.%d %T') AS UPDATE_DT
+            ,  (SELECT TA_USER_NAME FROM t_admin WHERE TA_USER_ID = A.MANAGER_ID) as MANAGER_NM
+            ,   RESULT
+
+
+        FROM
+            t_customer_keyword as A
+        WHERE
+            CUST_SEQ = #{custSeq}
+        AND
+            DEL_YN = 'N'
+        ORDER BY 
+            KEYWORD_SEQ DESC
+        LIMIT ${pageSize} OFFSET ${pageOffset}
+    </select>
+
+    <select id="selectTrendNews">
+    
+        SELECT
+                RSS
+           ,    KEYWORD
+        FROM
+            t_customer_keyword
+        WHERE
+            CUST_SEQ = #{custSeq}
+        AND
+            KEYWORD_SEQ = #{trendSeq}
+        AND
+            DEL_YN = 'N'            
+    </select>
+
+
+    <select id="selectExistsMeetId">
+        select
+            count(id) as cnt
+        from
+            meetings
+        where  meeting_id = #{meetId}
+    </select>    
+
+    <select id="selectExistsCustMeet">
+        select
+            count(MEET_SEQ) as cnt
+        from
+            t_customer_meet
+        where  MEET_ID = #{meetId}  
+    </select>    
+
+    <update id="updateMeet">
+        UPDATE t_customer_meet SET
+            USE_YN = 'N'
+        where
+            INPUT_USER_ID = #{sessionId} AND MEET_SEQ = #{meetSeq}
+    </update>
+
+    <select id="selectCustMeetCnt">
+    
+        select                
+            COUNT(A.MEET_SEQ) AS cnt
+        from
+            t_customer_meet as A
+        where
+            INPUT_USER_ID = #{sessionId} 
+            AND CUST_SEQ = #{custSeq} 
+            AND USE_YN = 'Y'
+    </select>
+
+    <select id="selectCustMeet">
+    
+        select
+                MEET_SEQ
+            ,   MEET_TITLE
+            ,   MEET_DESC
+            ,   MEET_ID
+            ,   (SELECT TA_USER_NAME FROM t_admin WHERE TA_USER_ID = A.INPUT_USER_ID) as writeNm
+            ,   ( SELECT tcd_title FROM t_code_detail WHERE tcd_code = A.INVITE_CD ) as inviteName
+            ,   INVITE_CD
+            ,   DATE_FORMAT(MEET_CREATE_DATE, '%Y.%m.%d %T') AS	MEET_CREATE_DATE
+        from
+            t_customer_meet as A
+        where
+            INPUT_USER_ID = #{sessionId} 
+            AND CUST_SEQ = #{custSeq} 
+            AND USE_YN = 'Y'
+        ORDER BY 
+            MEET_SEQ DESC
+        LIMIT ${pageSize} OFFSET ${pageOffset}
+    </select>
+
+    <insert id="insertCustMeet">
+    
+        insert into t_customer_meet
+        (
+                CUST_SEQ
+            ,   MEET_TITLE
+            ,   MEET_DESC
+            ,   MEET_ID
+            ,   INVITE_CD
+            ,   INPUT_USER_ID
+        )
+        values
+        (
+                #{custSeq}
+            ,   #{meetTitle}
+            ,   #{meetDesc}
+            ,   #{meetId}
+            ,   #{inviteCd}
+            ,   #{sessionId}
+        )
+    </insert>
+
+    <insert id="insertMeet">
+    
+        insert into meetings
+        (
+                meeting_id
+            ,   title
+            ,   user_id
+            ,   password
+            ,   status
+            ,   created_at
+            ,   updated_at
+            ,   description
+        )
+        values
+        (
+                #{meetId}
+            ,   #{meetTitle}
+            ,   '5'
+            ,   #{meetPw}
+            ,   'active'
+            ,   now()
+            ,   now()
+            ,   #{meetDesc}
+        )
+    </insert>
+
+
+</mapper>

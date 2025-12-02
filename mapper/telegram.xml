@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="telegram"> 
+
+    <select id="telegramExist">
+        SELECT 
+            COUNT(tcd_index) as cnt
+        FROM
+            t_code_detail
+        WHERE   
+            tcd_master_code = 'C007'
+        AND
+            tcd_code   = #{chatRoomId}
+    </select>
+
+
+    <select id="telegramChatInfo">
+    
+        SELECT
+            tcd_title
+
+         <choose>
+            <when test="envProfil == 'local' " >
+                ,   tcd_attr5 as roomId
+            </when>
+            <otherwise>
+               ,   tcd_code as roomId       
+            </otherwise>
+         </choose>
+        FROM
+            t_code_detail
+        WHERE tcd_master_code = 'C007'
+        AND   tcd_code = #{chatRoomId}             
+    </select>
+
+
+    <insert id="telegramInsert">
+        INSERT INTO t_code_detail
+        (
+                tcd_master_code
+            ,   tcd_level
+            ,   tcd_parent
+            ,   tcd_title
+            ,   tcd_code
+            ,   tcd_attr5
+            ,   tcd_attr6
+        )
+        values
+        (
+                'C007'
+            ,   '0'
+            ,   '0'
+            ,   #{chatRoomTitle}
+            ,   #{chatRoomId}
+            ,   #{chatRoomId}
+            ,   #{envProfil}
+        )
+    </insert>
+
+</mapper>

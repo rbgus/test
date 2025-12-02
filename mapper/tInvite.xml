@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="tInvite"> 
+
+    <insert id="insertInvite">
+        INSERT INTO T_CUSTOMER_INVITE
+        (                
+                INVITER_SEQ
+            ,   INVITER_CHARTNO
+            ,   INVITER_NAME
+            ,   INVITER_PHONE
+            ,   INVITEE_SEQ
+            ,   INVITEE_CHARTNO
+            ,   STATUS
+            ,   INTRO_TYPE_CD
+            ,   REL_CD
+            ,   REG_DATE
+        )
+        VALUES
+        (
+                #{inviterSeq}
+            ,   ( SELECT CUST_CHARTNO FROM T_CUSTOMER WHERE CUSTOMER_IDX = #{inviterSeq} )
+            ,   ( SELECT CUST_NAME FROM T_CUSTOMER WHERE CUSTOMER_IDX = #{inviterSeq} )
+            ,   ( SELECT CUST_PHONE FROM T_CUSTOMER WHERE CUSTOMER_IDX = #{inviterSeq} )
+            ,   #{custSeq}
+            ,   ( SELECT CUST_CHARTNO FROM T_CUSTOMER WHERE CUSTOMER_IDX = #{custSeq} )
+            ,   'crm'
+            ,   #{introTypeCd}
+            ,   #{relCd}
+            ,   NOW()
+        )
+    </insert>
+
+    <insert id="insertAssociate">
+        INSERT INTO T_CUSTOMER_ASSOCIATE
+        (
+                CUST_SEQ
+            ,   ASSOCIATE_CUST_SEQ
+            ,   ASSOCIATE_CUST_NAME
+            ,   INTRO_TYPE_CD
+            ,   INPUT_ID
+        )
+        VALUES
+        <foreach item="item" collection="associateSeqArray" separator=",">
+        (
+                #{custSeq}
+            ,   #{item}
+            ,   ( SELECT CUST_NAME FROM T_CUSTOMER WHERE CUSTOMER_IDX = #{item} )
+            ,   #{introTypeCd}
+            ,   #{sessionId}
+        )
+        </foreach>
+        ON DUPLICATE KEY
+        UPDATE 
+                DEL_YN      = 'N'
+            ,   UPDATE_ID   = #{sessionId}
+            ,   UPDATE_DT   = now()        
+    </insert>
+
+    <update id="updateAssociateBefore">
+        UPDATE T_CUSTOMER_ASSOCIATE
+        SET     DEL_YN          = 'Y'
+            ,   UPDATE_ID       = #{sessionId}
+            ,   UPDATE_DT       = now()        
+        WHERE   CUST_SEQ        = #{custSeq}
+          AND   INTRO_TYPE_CD   = #{introTypeCd}
+          AND   DEL_YN          = 'N'
+    </update>
+
+    <update id="updateDelInvite">
+        UPDATE T_CUSTOMER_INVITE
+        SET     DEL_YN          = 'Y'
+        WHERE   INVITEE_SEQ     = #{custSeq}
+          AND   INTRO_TYPE_CD   = #{introTypeCd}
+          AND   DEL_YN          = 'N'
+          AND   STATUS          != 'ipro'
+    </update>
+
+    <update id="updateInvite">
+        UPDATE T_CUSTOMER_INVITE
+        SET     INVITER_SEQ     = #{inviterSeq}
+            ,   INVITER_CHARTNO = (SELECT CUST_CHARTNO FROM T_CUSTOMER WHERE CUSTOMER_IDX = #{inviterSeq})
+            ,   INVITER_NAME    = (SELECT CUST_NAME FROM T_CUSTOMER WHERE CUSTOMER_IDX = #{inviterSeq})
+            ,   INVITER_PHONE   = (SELECT CUST_PHONE FROM T_CUSTOMER WHERE CUSTOMER_IDX = #{inviterSeq})
+            ,   REL_CD          = #{relCd}
+            ,   UPDATE_DT       = now()
+        WHERE   INVITEE_SEQ     = #{custSeq}
+          AND   INTRO_TYPE_CD   = #{introTypeCd}
+          AND   STATUS          != 'ipro'
+    </update>
+
+    <update id="updateIproInvite">
+        UPDATE T_CUSTOMER_INVITE
+        SET     REL_CD          = #{relCd}
+            ,   UPDATE_DT       = now()
+        WHERE   INVITEE_SEQ     = #{custSeq}          
+          AND   INTRO_TYPE_CD   = #{introTypeCd}          
+    </update>
+
+</mapper>
